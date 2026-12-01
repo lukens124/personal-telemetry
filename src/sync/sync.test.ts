@@ -273,6 +273,19 @@ describe('同步', () => {
       expect((await phone.logs.toArray()).filter((l) => l.habit_id === gym.habit_id && l.kind === 'ENTRY')).toHaveLength(0);
     });
 
+    it('手錶觸發的捷徑格式：騎車 / 跑步各取對應距離，數值為文字也能解析', async () => {
+      await syncNow(phone, server.transport);
+      const base = { avg_hr: '131.6', max_hr: '165', kcal: '420.3' };
+      expect(await post({ ...base, type: '戶外騎車', start: '2026-12-01T06:00:00+08:00', end: '2026-12-01T07:30:00+08:00', distance_km: '38.2', run_km: '0.6' }))
+        .toMatchObject({ category: 'ROAD', summary: '公路車 · 1h30m · 38.2km · ♥132' });
+      expect(await post({ ...base, type: '跑步', start: '2026-12-02T06:00:00+08:00', end: '2026-12-02T06:30:00+08:00', distance_km: '0', run_km: '5.1' }))
+        .toMatchObject({ category: 'RUN', summary: `跑步 · 30m · 5.1km · 5'53"/km · ♥132` });
+      expect(await post({ ...base, type: '室內騎車', start: '2026-12-03T20:00:00+08:00', end: '2026-12-03T20:45:00+08:00', distance_km: '0' }))
+        .toMatchObject({ category: 'INDOOR' });
+      expect(await post({ ...base, type: '肌力訓練', start: '2026-12-04T19:00:00+08:00', end: '2026-12-04T19:55:00+08:00', distance_km: '0', run_km: '0.3' }))
+        .toMatchObject({ category: 'STRENGTH', summary: '⌚ 55m · 420 kcal · ♥132' });
+    });
+
     it('格式錯誤與未同步時回報清楚的錯誤', async () => {
       expect(await post({ type: 'Running', start: '昨天', end: '' })).toMatchObject({ ok: false, error: 'BAD_START' });
       expect(await post({ type: 'Running', start: '2026-11-26T07:00:00+08:00' })).toMatchObject({ ok: false, error: 'BAD_DURATION' });

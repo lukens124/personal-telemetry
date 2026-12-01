@@ -40,13 +40,13 @@
 
 有氧：TRACK、週四/週六。舊的 GENERIC「騎車」開機時自動遷移成 CARDIO（紀錄與路線保留）。
 
-## Apple 健康匯入 (v4.2)
+## Apple 健康匯入 (v4.4)
 
-- iOS 捷徑每晚 23:30 掃過去 2 天的 Apple Watch 運動，每筆 POST `action: health_workout` 到 GAS（設定見 `docs/HEALTH_SHORTCUT.md`）。
-- ID = `hk_` + 開始時間 (YYYYMMDDHHMMSS)，重送回 `DUPLICATE`；使用者刪除後也不會被重新匯入。
-- 騎車 / 跑步 / 其他 → CARDIO 的 ENTRY；騎車沒有距離 = 室內台。並寫入當天 CHECKIN (完成)。
-- 肌力訓練 → 重訓習慣的 `kind = HEALTH` 列 (時間、熱量、心率)，並打卡；不算重訓 ENTRY，不推進 N:M。
-- 由 GAS 直接寫入 Habit_Logs，App 透過既有增量同步拉下來；RPE 等補充為選填，不主動提醒。
+- 內建捷徑讀不到「體能訓練」，改用 Apple Watch 體能訓練「開始 / 結束」自動化記錄時段 (設定見 `docs/HEALTH_SHORTCUT.md`)。
+- 運動當下只寫本機檔案 `telemetry/start.txt`、`telemetry/pending.txt` (類型|開始|結束)，不讀健康資料 (手機鎖定時 iOS 拒絕讀取)。
+- 「補抓運動數值」在解鎖後 (開啟常用 App) 與每晚 23:30 執行：時段內心率 (平均 / 最大)、動態能量總和、騎自行車距離、步行+跑步距離 → POST `action: health_workout`；讀不到心率或送出失敗就留在清單。
+- 雲端：ID = `hk_` + 開始時間，重送回 `DUPLICATE`；類型文字分類 (戶外騎車 / 室內騎車 / 跑步 / 肌力訓練)，跑步取 `run_km`，其他取 `distance_km`。
+- 騎車 / 跑步 → CARDIO 的 ENTRY 並打卡；肌力訓練 → 重訓習慣的 `kind = HEALTH` 列並打卡，不推進 N:M。
 
 ## 多人雲端 (v4.3)
 

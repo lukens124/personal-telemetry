@@ -343,6 +343,8 @@ function healthWorkout_(ss, b, now, member) {
   var max = num_(b.max_hr);
   var type = String(b.type || '').trim();
   var sport = classify_(type, km);
+  // 捷徑會同時送騎乘距離 (distance_km) 與步行+跑步距離 (run_km)，依類型取用
+  if (sport === 'RUN') km = num_(b.run_km) || km;
 
   var habit = findHabit_(ss, sport === 'STRENGTH' ? 'WORKOUT' : 'CARDIO', member);
   if (!habit) return { ok: false, error: 'NO_HABIT', detail: '找不到' + (sport === 'STRENGTH' ? '重訓' : '有氧') + '項目，請先開啟 App 同步一次' };
