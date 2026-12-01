@@ -16,7 +16,8 @@
  * 協定：POST (text/plain) JSON
  *   同步：{ token, since, changes: { habits:[], containers:[], logs:[] } }
  *         → { ok, server_time, changes, counts, member:{name, role, space} }
- *   健康匯入：{ token, action:"health_workout", type, start, end, distance_km, kcal, avg_hr, max_hr }
+ *   健康匯入：{ token, action:"health_workout", type, start, end, distance_km, run_km, run_samples, kcal, avg_hr, max_hr }
+ *            type = "自動" 時依資料判斷：騎乘距離 > 0 → 騎車；run_samples > 0 → 跑步；其餘 → 肌力訓練
  * 合併規則：同 id 以 updated_at 較新者為準 (last-write-wins)。
  * 每列資料最後一欄 owner_id 標記擁有者；空白 = 管理者 (舊資料相容)。
  */
@@ -342,7 +343,12 @@ function healthWorkout_(ss, b, now, member) {
   var avg = num_(b.avg_hr);
   var max = num_(b.max_hr);
   var type = String(b.type || '').trim();
-  var sport = classify_(type, km);
+  // type = 自動 (或空白)：依時段內的資料判斷 — 有騎乘距離 = 騎車；有跑步速度紀錄 = 跑步；都沒有 = 肌力訓練
+  var auto = !type || /^(自動|auto)$/i.test(type);
+  var sport = auto
+    ? km && km > 0.1 ? 'ROAD' : (num_(b.run_samples) || 0) > 0 ? 'RUN' : 'STRENGTH'
+    : classify_(type, km);
+  if (auto) type = sport === 'STRENGTH' ? '肌力訓練' : SPORT_LABEL[sport];
   // 捷徑會同時送騎乘距離 (distance_km) 與步行+跑步距離 (run_km)，依類型取用
   if (sport === 'RUN') km = num_(b.run_km) || km;
 

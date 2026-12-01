@@ -286,6 +286,16 @@ describe('同步', () => {
         .toMatchObject({ category: 'STRENGTH', summary: '⌚ 55m · 420 kcal · ♥132' });
     });
 
+    it('type = 自動：依時段內資料判斷騎車 / 跑步 / 肌力訓練', async () => {
+      await syncNow(phone, server.transport);
+      const w = (day: string, extra: Record<string, string>) =>
+        post({ type: '自動', start: `2026-12-${day}T07:00:00+08:00`, end: `2026-12-${day}T08:00:00+08:00`, avg_hr: '130', kcal: '400', ...extra });
+      expect(await w('05', { distance_km: '30.5', run_km: '0.4', run_samples: '0' })).toMatchObject({ category: 'ROAD' });
+      expect(await w('06', { distance_km: '0', run_km: '8.2', run_samples: '412' })).toMatchObject({ category: 'RUN', summary: `跑步 · 1h00m · 8.2km · 7'19"/km · ♥130` });
+      expect(await w('07', { distance_km: '0', run_km: '0.6', run_samples: '0' })).toMatchObject({ category: 'STRENGTH', summary: '⌚ 1h00m · 400 kcal · ♥130' });
+      expect(await w('08', { distance_km: '', run_km: '', run_samples: '' })).toMatchObject({ category: 'STRENGTH' });
+    });
+
     it('格式錯誤與未同步時回報清楚的錯誤', async () => {
       expect(await post({ type: 'Running', start: '昨天', end: '' })).toMatchObject({ ok: false, error: 'BAD_START' });
       expect(await post({ type: 'Running', start: '2026-11-26T07:00:00+08:00' })).toMatchObject({ ok: false, error: 'BAD_DURATION' });
